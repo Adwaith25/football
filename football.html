@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Football Career Simulator: 12-Club Elite</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+
+<body class="bg-gray-900 text-gray-100 font-sans min-h-screen">
+
+    <header class="bg-gray-800 border-b border-gray-700 py-4 px-6 shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <h1 class="text-xl font-black text-blue-500 tracking-wider">⚽ ULTIMATE CAREER MODE</h1>
+                <span id="season-badge"
+                    class="bg-blue-500/10 border border-blue-500/30 text-blue-400 px-2.5 py-0.5 rounded text-xs font-mono font-bold">SEASON
+                    1</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <div id="phase-badge"
+                    class="bg-yellow-500/20 border border-yellow-500 text-yellow-400 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest">
+                    Transfer Window Open
+                </div>
+                <button onclick="endCareerPermanently()"
+                    class="bg-red-600/20 border border-red-700 text-red-400 hover:bg-red-600 hover:text-white px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition">
+                    End Game
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <div class="lg:col-span-2 flex flex-col gap-6">
+
+            <div id="setup-panel" class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl">
+                <h2 class="text-lg font-bold mb-4 text-white">Choose Your Franchise (12-Team League Tier)</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3" id="team-selector-grid"></div>
+            </div>
+
+            <div id="management-station" class="hidden flex flex-col gap-6">
+
+                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl">
+                    <div class="flex justify-between items-center border-b border-gray-700 pb-3 mb-4">
+                        <div>
+                            <h2 id="my-team-title" class="text-xl font-black text-white">Your Club</h2>
+                            <p class="text-xs text-gray-400 mt-0.5">Click any asset to sell them to the open market
+                                distribution block</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-gray-400 block uppercase font-bold tracking-wider">Transfer
+                                Budget</span>
+                            <span id="my-budget-display" class="text-2xl font-black text-emerald-400">€100M</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="my-squad-grid"></div>
+                </div>
+
+                <div id="market-panel" class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl space-y-4">
+                    <h3 class="text-lg font-bold text-white border-b border-gray-700 pb-2">Global Transfermarkt Scout
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <select id="scout-team-select"
+                            class="bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white"
+                            onchange="updateScoutPlayers()">
+                            <option value="">Select Target Club...</option>
+                        </select>
+                        <select id="scout-player-select"
+                            class="bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-sm text-white">
+                            <option value="">Select Player...</option>
+                        </select>
+                        <div class="flex gap-2">
+                            <input id="bid-amount-input" type="number" placeholder="Offer (€M)"
+                                class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 text-sm text-white">
+                            <button onclick="submitTransferBid()"
+                                class="bg-blue-600 hover:bg-blue-700 px-4 rounded-lg font-bold text-xs uppercase tracking-wider cursor-pointer transition">Submit</button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-gray-700 flex justify-between items-center">
+                        <p class="text-xs text-gray-400">Lock configurations to begin the 11-fixture league run.</p>
+                        <button onclick="closeTransferWindow()"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm px-5 py-2.5 rounded-xl cursor-pointer transition shadow-lg">
+                            Lock Squad & Start Fixtures
+                        </button>
+                    </div>
+                </div>
+
+                <div id="matchday-panel"
+                    class="hidden bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl space-y-4">
+                    <div class="flex justify-between items-center border-b border-gray-700 pb-3">
+                        <h3 class="text-lg font-bold text-white">Fixtures & Live Match Simulation</h3>
+                        <span id="matchday-counter"
+                            class="bg-blue-900/50 text-blue-400 text-xs font-bold px-3 py-1 rounded-full border border-blue-700">Fixture
+                            1 / 11</span>
+                    </div>
+                    <div id="fixtures-container" class="space-y-3 py-2 max-h-60 overflow-y-auto pr-1"></div>
+                    <button id="sim-btn" onclick="simulateMatchday()"
+                        class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 py-3 rounded-xl font-black tracking-wide text-sm cursor-pointer transition">
+                        Simulate Full Matchday
+                    </button>
+                </div>
+
+                <div class="bg-gray-950 border border-gray-800 p-4 rounded-xl h-44 overflow-y-auto font-mono text-xs space-y-1.5"
+                    id="news-ticker">
+                    <p class="text-gray-500">[System]: System ready. Pick an initial club footprint to generate
+                        dependencies.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-xl flex flex-col gap-4 self-start">
+            <h3 class="text-lg font-black text-white tracking-wide border-b border-gray-700 pb-3">League Standings</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="text-gray-400 border-b border-gray-700 text-xs uppercase font-mono">
+                            <th class="pb-2">Club</th>
+                            <th class="pb-2 text-center">P</th>
+                            <th class="pb-2 text-center">GD</th>
+                            <th class="pb-2 text-center">Pts</th>
+                        </tr>
+                    </thead>
+                    <tbody id="standings-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Data Configuration Object for 12 Active Pro Football Franchises
+        const originalData = {
+            'rm': { name: "Real Madrid", budget: 100, pts: 0, mp: 0, gd: 0, squad: [{ n: "Courtois", p: "GK", v: 45, g: 0, cs: 0 }, { n: "Rüdiger", p: "DEF", v: 35, g: 0, cs: 0 }, { n: "Bellingham", p: "MID", v: 90, g: 0, cs: 0 }, { n: "Valverde", p: "MID", v: 75, g: 0, cs: 0 }, { n: "Vinícius Jr.", p: "FWD", v: 100, g: 0, cs: 0 }, { n: "Mbappé", p: "FWD", v: 110, g: 0, cs: 0 }, { n: "Rodrygo", p: "FWD", v: 65, g: 0, cs: 0 }] },
+            'mc': { name: "Manchester City", budget: 100, pts: 0, mp: 0, gd: 0, squad: [{ n: "Ederson", p: "GK", v: 40, g: 0, cs: 0 }, { n: "Dias", p: "DEF", v: 50, g: 0, cs: 0 }, { n: "De Bruyne", p: "MID", v: 60, g: 0, cs: 0 }, { n: "Rodri", p: "MID", v: 85, g: 0, cs: 0 }, { n: "Foden", p: "MID", v: 80, g: 0, cs: 0 }, { n: "Haaland", p: "FWD", v: 110, g: 0, cs: 0 }, { n: "B. Silva", p: "MID", v: 55, g: 0, cs: 0 }] },
+            'bar': { name: "Barcelona", budget: 100, pts: 0, mp: 0, gd: 0, squad: [{ n: "ter Stegen", p: "GK", v: 30, g: 0, cs: 0 }, { n: "Araújo", p: "DEF", v: 45, g: 0, cs: 0 }, { n: "Gavi", p: "MID", v: 60, g: 0, cs: 0 }, { n: "Pedri", p: "MID", v: 65, g: 0, cs: 0 }, { n: "Lamine Yamal", p: "FWD", v: 95, g: 0, cs: 0 }, { n: "Lewandowski", p: "FWD", v: 30, g: 0, cs: 0 }, { n: "Raphinha", p: "FWD", v: 50, g: 0, cs: 0 }] },
+            'bay': { name: "Bayern Munich", budget: 100, pts: 0, mp: 0, gd: 0, squad: [{ n: "Neuer", p: "GK", v: 20, g: 0, cs: 0 }, { n: "Upamecano", p: "DEF", v: 40, g: 0, cs: 0 }, { n: "Kimmich", p: "MID", v: 50, g: 0, cs: 0 }, { n: "Musiala", p: "MID", v: 85, g: 0, cs: 0 }, { n: "Sané", p: "FWD", v: 55, g: 0, cs: 0 }, { n: "Harry Kane", p: "FWD", v: 80, g: 0, cs: 0 }, { n: "Coman", p: "FWD", v: 40, g: 0, cs: 0 }] },
+            'ars': { name: "Arsenal", budget: 100, pts: 0, mp: 0, gd: 0, squad: [{ n: "Raya", p: "GK", v: 35, g: 0, cs: 0 }, { n: "Saliba", p: "DEF", v: 65, g: 0, cs: 0 }, { n: "Rice", p: "MID", v: 75, g: 0, cs: 0 }, { n: "Ødegaard", p: "MID", v: 75, g: 0, cs: 0 }, { n: "Saka", p: "FWD", v: 90, g: 0, cs: 0 }, { n: "Havertz", p: "FWD", v: 55, g: 0, cs: 0 }, { n: "Martinelli", p: "FWD", v: 50, g: 0, cs: 0 }] },
+            'psg': { name: "Paris SG", budget: 100, pts: 0, mp: 0, gd: 0, squad: [{ n: "Donnarumma", p: "GK", v: 40, g: 0, cs: 0 }, { n: "Marquinhos", p: "DEF", v: 35, g: 0, cs: 0 }, { n: "Vitinha", p: "MID", v: 45, g: 0, cs: 0 }, { n: "Zaïre-Emery", p: "MID", v: 50, g: 0, cs: 0 }, { n: "Dembélé", p: "FWD", v: 50, g: 0, cs: 0 }, { n: "Barcola", p: "FWD", v: 45, g: 0, cs: 0 }, { n: "Kolo Muani", p: "FWD", v: 35, g: 0, cs: 0 }] },
+            'liv': { name: "Liverpool", budget: 100, pts: 0, mp: 0, gd: 0, squad: [{ n: "Alisson", p: "GK", v: 40, g: 0, cs: 0 }, { n: "Van Dijk", p: "DEF", v: 45, g: 0, cs: 0 }, { n: "Mac Allister", p: "MID", v: 65, g: 0, cs: 0 }, { n: "Szoboszlai", p: "MID", v: 55, g: 0, cs: 0 }, { n: "Salah", p: "FWD", v: 65, g: 0, cs: 0 }, { n: "Luis Díaz", p: "FWD", v: 60, g: 0, cs: 0 }, { n: "Darwin Núñez", p: "FWD", v: 45, g: 0, cs: 0 }] },
+            'che': { name: "Chelsea", budget: 100, pts: 0, mp: 0, gd: 0, squad: [{ n: "Sánchez", p: "GK", v: 25, g: 0, cs: 0 }, { n: "Colwill", p: "DEF", v: 40, g: 0, cs: 0 }, { n: "Caicedo", p: "MID", v: 70, g: 0, cs: 0 }, { n: "Enzo Fernández", p: "MID", v: 65, g: 0, cs: 0 }, { n: "Cole Palmer", p: "MID", v: 90, g: 0, cs: 0 }, { n: "Jackson", p: "FWD", v: 45, g: 0, cs: 0 }, { n: "Nkunku", p: "FWD", v: 50, g: 0, cs: 0 }] },
+            'juv': { name: "Juventus", budget: 100, pts: 0, mp: 0, gd: 0, squad: [{ n: "Di Gregorio", p: "GK", v: 25, g: 0, cs: 0 }, { n: "Bremer", p: "DEF", v: 50, g: 0, cs: 0 }, { n: "Locatelli", p: "MID", v: 30, g: 0, cs: 0 }, { n: "Koopmeiners", p: "MID", v: 50, g: 0, cs: 0 }, { n: "Yildiz", p: "MID", v: 40, g: 0, cs: 0 }, { n: "Vlahović", p: "FWD", v: 60, g: 0, cs: 0 }, { n: "Conceição", p: "FWD", v: 30, g: 0, cs: 0 }] },
+            'int': { name: "Inter Milan", budget: 100, pts: 0, mp: 0, gd: 0, squad: [{ n: "Sommer", p: "GK", v: 15, g: 0, cs: 0 }, { n: "Bastoni", p: "DEF", v: 60, g: 0, cs: 0 }, { n: "Barella", p: "MID", v: 75, g: 0, cs: 0 }, { n: "Calhanoglu", p: "MID", v: 40, g: 0, cs: 0 }, { n: "Dimarco", p: "DEF", v: 50, g: 0, cs: 0 }, { n: "Lautaro Martínez", p: "FWD", v: 90, g: 0, cs: 0 }, { n: "Thuram", p: "FWD", v: 65, g: 0, cs: 0 }] },
+            'atm': { name: "Atlético Madrid", budget: 100, pts: 0, mp: 0, gd: 0, squad: [{ n: "Oblak", p: "GK", v: 25, g: 0, cs: 0 }, { n: "Giménez", p: "DEF", v: 30, g: 0, cs: 0 }, { n: "De Paul", p: "MID", v: 35, g: 0, cs: 0 }, { n: "Gallagher", p: "MID", v: 45, g: 0, cs: 0 }, { n: "Griezmann", p: "FWD", v: 25, g: 0, cs: 0 }, { n: "Julián Alvarez", p: "FWD", v: 75, g: 0, cs: 0 }, { n: "Sorloth", p: "FWD", v: 35, g: 0, cs: 0 }] },
+            'dor': { name: "Borussia Dortmund", budget: 100, pts: 0, mp: 0, gd: 0, squad: [{ n: "Kobel", p: "GK", v: 40, g: 0, cs: 0 }, { n: "Schlotterbeck", p: "DEF", v: 40, g: 0, cs: 0 }, { n: "Emre Can", p: "MID", v: 15, g: 0, cs: 0 }, { n: "Brandt", p: "MID", v: 40, g: 0, cs: 0 }, { n: "Sabitzer", p: "MID", v: 20, g: 0, cs: 0 }, { n: "Malen", p: "FWD", v: 35, g: 0, cs: 0 }, { n: "Guirassy", p: "FWD", v: 40, g: 0, cs: 0 }] }
+        };
+
+        let db = JSON.parse(JSON.stringify(originalData));
+        let userTeamKey = '';
+        let currentPhase = 'transfer';
+        let currentMatchday = 1;
+        let currentSeason = 1;
+        let schedules = [];
+        let aiTransferInterval = null;
+
+        window.onload = () => {
+            const grid = document.getElementById('team-selector-grid');
+            Object.keys(db).forEach(k => {
+                grid.innerHTML += `
+                    <button onclick="selectUserTeam('${k}')" class="p-3 bg-gray-900 border border-gray-700 hover:border-blue-500 rounded-xl text-center font-bold text-xs transition cursor-pointer text-white">
+                        ${db[k].name}
+                    </button>
+                `;
+            });
+            renderStandings();
+        };
+
+        function selectUserTeam(key) {
+            userTeamKey = key;
+            document.getElementById('setup-panel').classList.add('hidden');
+            document.getElementById('management-station').classList.remove('hidden');
+
+            buildScoutDropdowns();
+            logNews(`Manager Setup: Confirmed operational contract with ${db[key].name}.`);
+            renderMySquad();
+            startAiMarketEngine();
+        }
+
+        function buildScoutDropdowns() {
+            const scoutSelect = document.getElementById('scout-team-select');
+            scoutSelect.innerHTML = '<option value="">Select Target Club...</option>';
+            Object.keys(db).forEach(k => {
+                if (k !== userTeamKey) {
+                    scoutSelect.innerHTML += `<option value="${k}">${db[k].name}</option>`;
+                }
+            });
+        }
+
+        function startAiMarketEngine() {
+            if (aiTransferInterval) clearInterval(aiTransferInterval);
+            aiTransferInterval = setInterval(simulateAiMarketMove, 4000); // Accelerated ticker due to 12 teams
+        }
+
+        function simulateAiMarketMove() {
+            if (currentPhase !== 'transfer') return;
+
+            const keys = Object.keys(db);
+            const filteredBuyers = keys.filter(k => k !== userTeamKey);
+            const buyerKey = filteredBuyers[Math.floor(Math.random() * filteredBuyers.length)];
+            const buyer = db[buyerKey];
+
+            const sellerKey = keys[Math.floor(Math.random() * keys.length)];
+            if (buyerKey === sellerKey) return;
+            const seller = db[sellerKey];
+
+            if (seller.squad.length <= 5) return;
+
+            const playerIdx = Math.floor(Math.random() * seller.squad.length);
+            const player = seller.squad[playerIdx];
+
+            const premiumFactor = 1.1 + (Math.random() * 0.25);
+            const bidOffer = Math.ceil(player.v * premiumFactor);
+
+            if (buyer.budget < bidOffer) return;
+
+            if (sellerKey === userTeamKey) {
+                clearInterval(aiTransferInterval);
+                let choice = confirm(`🚨 INCOMING TRANSFER OFFER!\n\n${buyer.name} offers €${bidOffer}M for your player: ${player.n} (${player.p}).\n\nSeason Stats: Goals: ${player.g || 0} | CS: ${player.cs || 0}\nValue: €${player.v}M\n\nDo you ACCEPT this offer?`);
+                if (choice) {
+                    buyer.budget -= bidOffer;
+                    seller.budget += bidOffer;
+                    seller.squad.splice(playerIdx, 1);
+                    buyer.squad.push(player);
+                    logNews(`💰 SOLD: You accepted €${bidOffer}M from ${buyer.name} for ${player.n}.`);
+                    renderMySquad();
+                } else {
+                    logNews(`❌ Offer Refused: You turned down ${buyer.name}'s approach for ${player.n}.`);
+                }
+                startAiMarketEngine();
+            } else {
+                buyer.budget -= bidOffer;
+                seller.budget += bidOffer;
+                seller.squad.splice(playerIdx, 1);
+                buyer.squad.push(player);
+
+                logNews(`🔥 MARKET UPDATE: ${buyer.name} signed ${player.n} from ${seller.name} for €${bidOffer}M.`);
+                if (document.getElementById('scout-team-select').value === sellerKey) {
+                    updateScoutPlayers();
+                }
+            }
+        }
+
+        function renderMySquad() {
+            const team = db[userTeamKey];
+            document.getElementById('my-budget-display').innerText = `€${team.budget}M`;
+
+            const container = document.getElementById('my-squad-grid');
+            container.innerHTML = '';
+            team.squad.forEach((p, idx) => {
+                container.innerHTML += `
+                    <div onclick="sellPlayer(${idx})" class="p-3 bg-gray-900 border border-gray-700 hover:border-red-500 rounded-xl flex justify-between items-center cursor-pointer transition">
+                        <div>
+                            <span class="text-xs text-blue-400 font-mono font-bold mr-1">[${p.p}]</span>
+                            <span class="font-bold text-sm text-white">${p.n}</span>
+                            <div class="text-[10px] text-gray-500 mt-0.5">Szn: ⚽${p.g || 0} Goals | 🛡️${p.cs || 0} CS</div>
+                        </div>
+                        <span class="text-xs font-semibold text-emerald-400 font-mono">€${p.v}M</span>
+                    </div>
+                `;
+            });
+        }
+
+        function updateScoutPlayers() {
+            const targetTeamKey = document.getElementById('scout-team-select').value;
+            const playerSelect = document.getElementById('scout-player-select');
+            playerSelect.innerHTML = '<option value="">Select Player...</option>';
+            if (!targetTeamKey) return;
+
+            db[targetTeamKey].squad.forEach((p, idx) => {
+                playerSelect.innerHTML += `<option value="${idx}">${p.n} (${p.p}) - €${p.v}M (⚽${p.g || 0}/🛡️${p.cs || 0})</option>`;
+            });
+        }
+
+        function submitTransferBid() {
+            const targetTeamKey = document.getElementById('scout-team-select').value;
+            const playerIdx = document.getElementById('scout-player-select').value;
+            const bidVal = parseFloat(document.getElementById('bid-amount-input').value);
+
+            if (!targetTeamKey || playerIdx === "" || isNaN(bidVal)) {
+                alert("Please select target parameters accurately.");
+                return;
+            }
+
+            const targetTeam = db[targetTeamKey];
+            const player = targetTeam.squad[playerIdx];
+            const userTeam = db[userTeamKey];
+
+            if (bidVal > userTeam.budget) {
+                logNews(`⚠️ Market Rejection: Insufficient funds.`);
+                return;
+            }
+
+            const acceptableThreshold = player.v * 1.15;
+            if (bidVal >= acceptableThreshold) {
+                userTeam.budget -= bidVal;
+                targetTeam.budget += bidVal;
+                targetTeam.squad.splice(playerIdx, 1);
+                userTeam.squad.push(player);
+
+                logNews(`🤝 AGREEMENT: ${player.n} signs for ${userTeam.name} for €${bidVal}M!`);
+                document.getElementById('bid-amount-input').value = '';
+                updateScoutPlayers();
+                renderMySquad();
+            } else {
+                logNews(`❌ Rejected: ${targetTeam.name} refused your €${bidVal}M bid for ${player.n}.`);
+            }
+        }
+
+        function sellPlayer(idx) {
+            const team = db[userTeamKey];
+            if (team.squad.length <= 5) {
+                logNews(`⚠️ Regulations block: Squad size cannot drop below 5 players.`);
+                return;
+            }
+            const p = team.squad[idx];
+            team.budget += p.v;
+            team.squad.splice(idx, 1);
+            logNews(`💰 Sold: ${p.n} released to market pool for €${p.v}M.`);
+            renderMySquad();
+        }
+
+        function logNews(msg) {
+            const ticker = document.getElementById('news-ticker');
+            ticker.innerHTML += `<p class="text-gray-300">${msg}</p>`;
+            ticker.scrollTop = ticker.scrollHeight;
+        }
+
+        function closeTransferWindow() {
+            currentPhase = 'league';
+            clearInterval(aiTransferInterval);
+
+            // Reset player stats for the new season campaign
+            Object.keys(db).forEach(tk => {
+                db[tk].squad.forEach(p => {
+                    p.g = 0;
+                    p.cs = 0;
+                });
+            });
+            renderMySquad();
+
+            document.getElementById('phase-badge').innerText = "Campaign Live";
+            document.getElementById('phase-badge').className = "bg-green-500/20 border border-green-500 text-green-400 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest";
+
+            document.getElementById('market-panel').classList.add('hidden');
+            document.getElementById('matchday-panel').classList.remove('hidden');
+
+            generateRoundRobinSchedules();
+            renderMatchdayFixtures();
+        }
+
+        // GENERATOR: Generates a complete 11-round setup matching our 12 teams
+        function generateRoundRobinSchedules() {
+            const keys = Object.keys(db);
+            schedules = [];
+
+            // Round-robin balancing pipeline array rotation algorithm
+            let list = [...keys];
+            const totalTeams = list.length;
+            const rounds = totalTeams - 1;
+
+            for (let r = 0; r < rounds; r++) {
+                let roundMatches = [];
+                for (let i = 0; i < totalTeams / 2; i++) {
+                    const home = list[i];
+                    const away = list[totalTeams - 1 - i];
+                    roundMatches.push([home, away]);
+                }
+                schedules.push(roundMatches);
+                // Rotate elements keeping index 0 locked
+                list.splice(1, 0, list.pop());
+            }
+        }
+
+        function renderMatchdayFixtures() {
+            document.getElementById('matchday-counter').innerText = `Fixture ${currentMatchday} / 11`;
+            const container = document.getElementById('fixtures-container');
+            container.innerHTML = '';
+
+            const currentRound = schedules[currentMatchday - 1];
+            currentRound.forEach(match => {
+                container.innerHTML += `
+                    <div class="bg-gray-900 border border-gray-700/60 p-2.5 rounded-xl flex justify-between items-center text-xs font-semibold text-gray-200">
+                        <span class="w-[42%] text-left truncate">${db[match[0]].name}</span>
+                        <span class="text-[10px] font-mono text-gray-400 bg-gray-800 px-2 py-0.5 border border-gray-700 rounded">VS</span>
+                        <span class="w-[42%] text-right truncate">${db[match[1]].name}</span>
+                    </div>
+                `;
+            });
+        }
+
+        function simulateMatchday() {
+            if (currentMatchday > 11) return;
+
+            const currentRound = schedules[currentMatchday - 1];
+            logNews(`⚽ --- MATCHDAY ${currentMatchday} ---`);
+
+            currentRound.forEach(match => {
+                const teamA = db[match[0]];
+                const teamB = db[match[1]];
+
+                const powerA = teamA.squad.reduce((sum, p) => sum + p.v, 0);
+                const powerB = teamB.squad.reduce((sum, p) => sum + p.v, 0);
+
+                let scoreA = Math.floor(Math.random() * 3) + (powerA > powerB ? 1 : 0);
+                let scoreB = Math.floor(Math.random() * 3) + (powerB > powerA ? 1 : 0);
+
+                teamA.mp += 1; teamB.mp += 1;
+                teamA.gd += (scoreA - scoreB); teamB.gd += (scoreB - scoreA);
+
+                if (scoreA > scoreB) { teamA.pts += 3; }
+                else if (scoreB > scoreA) { teamB.pts += 3; }
+                else { teamA.pts += 1; teamB.pts += 1; }
+
+                // STATS TRACKING INDIVIDUAL PERFORMANCE
+                // Distribute goals to Forwards/Midfielders randomly on the squad
+                allocateScorers(teamA, scoreA);
+                allocateScorers(teamB, scoreB);
+
+                // Distribute Clean Sheet metrics to keepers/defenders if zero goals conceded
+                if (scoreB === 0) allocateCleanSheets(teamA);
+                if (scoreA === 0) allocateCleanSheets(teamB);
+
+                logNews(`▶️ ${teamA.name} ${scoreA} - ${scoreB} ${teamB.name}`);
+            });
+
+            renderMySquad();
+            renderStandings();
+            currentMatchday++;
+
+            if (currentMatchday <= 11) {
+                renderMatchdayFixtures();
+            } else {
+                processSeasonEnding();
+            }
+        }
+
+        function allocateScorers(team, goals) {
+            if (goals <= 0) return;
+            const attackers = team.squad.filter(p => p.p === 'FWD' || p.p === 'MID');
+            if (attackers.length === 0) return;
+            for (let i = 0; i < goals; i++) {
+                const scorer = attackers[Math.floor(Math.random() * attackers.length)];
+                scorer.g = (scorer.g || 0) + 1;
+            }
+        }
+
+        function allocateCleanSheets(team) {
+            const defenders = team.squad.filter(p => p.p === 'GK' || p.p === 'DEF');
+            defenders.forEach(p => {
+                p.cs = (p.cs || 0) + 1;
+            });
+        }
+
+        function renderStandings() {
+            const sorted = Object.values(db).sort((a, b) => b.pts - a.pts || b.gd - a.gd);
+            const tbody = document.getElementById('standings-body');
+            tbody.innerHTML = '';
+
+            sorted.forEach((team, index) => {
+                tbody.innerHTML += `
+                    <tr class="border-b border-gray-800 text-gray-300">
+                        <td class="py-2.5 font-bold text-xs flex items-center gap-1.5">
+                            <span class="text-gray-500 font-mono text-[10px]">${index + 1}.</span>
+                            <span class="truncate">${team.name}</span>
+                        </td>
+                        <td class="py-2.5 text-center font-mono text-xs">${team.mp}</td>
+                        <td class="py-2.5 text-center font-mono text-xs ${team.gd >= 0 ? 'text-green-400' : 'text-red-400'}">${team.gd > 0 ? '+' : ''}${team.gd}</td>
+                        <td class="py-2.5 text-center font-mono font-black text-white">${team.pts}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // EXTENSION WORKFLOW: Process positions, distribute capital rewards, loop back
+        function processSeasonEnding() {
+            const sorted = Object.values(db).sort((a, b) => b.pts - a.pts || b.gd - a.gd);
+            const champion = sorted[0];
+
+            logNews(`🏆 SEASON WRAP: ${champion.name} won the title with ${champion.pts} points!`);
+
+            // 1. CHOOSE BALLON D'OR WINNER BASED ON CONTRIBUTIONS
+            let allPlayers = [];
+            Object.keys(db).forEach(tKey => {
+                db[tKey].squad.forEach(p => {
+                    let perfScore = ((p.g || 0) * 3) + ((p.cs || 0) * 2);
+                    allPlayers.push({ player: p, teamKey: tKey, score: perfScore });
+                });
+            });
+
+            allPlayers.sort((a, b) => b.score - a.score);
+            const ballonDorWinner = allPlayers[0].player;
+            const bdorClubKey = allPlayers[0].teamKey;
+            const bdorClub = db[bdorClubKey];
+
+            // Award extra prize money to the club whose player won Ballon d'Or
+            bdorClub.budget += 40;
+            // Give individual performance value boost
+            ballonDorWinner.v = Math.ceil(ballonDorWinner.v * 1.35);
+
+            logNews(`👑 BALLON D'OR GALA: **${ballonDorWinner.n}** (${bdorClub.name}) has won the Ballon d'Or! €40M cash bonus awarded to ${bdorClub.name}. Player value rocketed by +35%.`);
+
+            // 2. MARKET VALUATION DRIFT DYNAMICS BASED ON SEASON PERFORMANCE
+            Object.keys(db).forEach(tk => {
+                db[tk].squad.forEach(p => {
+                    if (p !== ballonDorWinner) {
+                        if (p.p === 'FWD' || p.p === 'MID') {
+                            if ((p.g || 0) >= 5) {
+                                p.v = Math.ceil(p.v * 1.15); // +15% value increase
+                                logNews(`📈 Market Rise: ${p.n} (${db[tk].name}) value increased to €${p.v}M after scoring ${p.g} goals.`);
+                            } else if ((p.g || 0) === 0) {
+                                p.v = Math.max(10, Math.ceil(p.v * 0.90)); // -10% decline
+                                logNews(`📉 Market Drop: ${p.n} (${db[tk].name}) value dropped to €${p.v}M after failing to score.`);
+                            }
+                        } else {
+                            if ((p.cs || 0) >= 5) {
+                                p.v = Math.ceil(p.v * 1.15);
+                                logNews(`📈 Market Rise: ${p.n} (${db[tk].name}) value increased to €${p.v}M after keeping ${p.cs} clean sheets.`);
+                            } else if ((p.cs || 0) <= 1) {
+                                p.v = Math.max(10, Math.ceil(p.v * 0.90));
+                                logNews(`📉 Market Drop: ${p.n} (${db[tk].name}) value dropped to €${p.v}M due to low clean sheets.`);
+                            }
+                        }
+                    }
+                });
+            });
+
+            // 3. DISTRIBUTE LEAGUE POSITION PAYOUTS & RESET STATS (Fixed Order)
+            sorted.forEach((team, index) => {
+                let positionBonus = 20;
+                if (index === 0) positionBonus = 100;     // 1st
+                else if (index < 4) positionBonus = 75;   // 2nd-4th
+                else if (index < 8) positionBonus = 50;   // 5th-8th
+
+                team.budget += positionBonus;
+
+                // Clear match counters for next cycle
+                team.pts = 0;
+                team.mp = 0;
+                team.gd = 0;
+            });
+
+            alert(`🏁 Season ${currentSeason} Final Summary!\n\nLeague Winners: ${champion.name}\nBallon d'Or: ${ballonDorWinner.n} (${bdorClub.name})\n\nPrize funds allocated, values adjusted based on match performances! Proceeding to next transfer window.`);
+
+            // Move game parameters forward
+            currentSeason++;
+            currentMatchday = 1;
+            currentPhase = 'transfer';
+
+            document.getElementById('season-badge').innerText = `SEASON ${currentSeason}`;
+            document.getElementById('phase-badge').innerText = "Transfer Window Open";
+            document.getElementById('phase-badge').className = "bg-yellow-500/20 border border-yellow-500 text-yellow-400 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest";
+
+            document.getElementById('matchday-panel').classList.add('hidden');
+            document.getElementById('market-panel').classList.remove('hidden');
+
+            renderMySquad();
+            renderStandings();
+            buildScoutDropdowns();
+            startAiMarketEngine();
+        }
+
+
+        function endCareerPermanently() {
+            clearInterval(aiTransferInterval);
+            alert(`🚪 Career Closed Successfully.\n\nYou managed your club for ${currentSeason - 1} full seasons.\nRefresh the browser to start over with a fresh board initialization contract.`);
+            location.reload();
+        }
+    </script>
+</body>
+
+</html>
